@@ -42,6 +42,7 @@
         src: cluster-token.j2
         dest: "{{ k3s_token_location }}"
         mode: 0600
+      diff: false
       become: "{{ k3s_become }}"
       notify:
         - "Restart k3s {{ k3s_service_handler[ansible_facts['service_mgr']] }}"
