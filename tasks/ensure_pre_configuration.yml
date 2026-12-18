@@ -101,31 +101,31 @@
     - k3s_build_cluster
     - k3s_control_delegate is not defined
 
-- name: Ensure ansible_facts['host'] is mapped to inventory_hostname
-  ansible.builtin.blockinfile:
-    path: /tmp/inventory.txt
-    block: |
-      {% for host in ansible_play_hosts %}
-      {% filter replace('\n', ' ') %}
-      {{ host }}
-      @@@
-      {{ hostvars[host].ansible_facts['host'] | default(hostvars[host].ansible_facts['fqdn']) | string }}
-      @@@
-      C_{{ hostvars[host].k3s_control_node | string }}
-      @@@
-      P_{{ hostvars[host].k3s_primary_control_node | default(False) | string }}
-      {% endfilter %}
-      @@@ END:{{ host }}
-      {% endfor %}
-    create: true
-    mode: 0600
-  check_mode: false
-  when: k3s_control_node is defined
-
 - name: Delegate an initializing control plane node
   when: k3s_registration_address is not defined
         or k3s_control_delegate is not defined
   block:
+    - name: Ensure ansible_facts['host'] is mapped to inventory_hostname
+      ansible.builtin.blockinfile:
+        path: /tmp/inventory.txt
+        block: |
+          {% for host in ansible_play_hosts %}
+          {% filter replace('\n', ' ') %}
+          {{ host }}
+          @@@
+          {{ hostvars[host].ansible_facts['host'] | default(hostvars[host].ansible_facts['fqdn']) | string }}
+          @@@
+          C_{{ hostvars[host].k3s_control_node | string }}
+          @@@
+          P_{{ hostvars[host].k3s_primary_control_node | default(False) | string }}
+          {% endfilter %}
+          @@@ END:{{ host }}
+          {% endfor %}
+        create: true
+        mode: 0600
+      check_mode: false
+      when: k3s_control_node is defined
+
     - name: Lookup control node from file
       ansible.builtin.command:
         cmd: "grep -i '{{ 'P_True' if (k3s_controller_list | length > 1) else 'C_True' }}' /tmp/inventory.txt"
